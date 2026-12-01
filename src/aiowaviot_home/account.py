@@ -7,6 +7,8 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+import aiohttp
+
 from .api import WaviotApiError, WaviotAuthError, WaviotClient, WaviotTokens
 from .const import HW_TYPE_PHOBOS
 from .device import WaviotDevice
@@ -120,7 +122,7 @@ class WaviotAccount:
                 instant = await self.async_call(
                     lambda jwt: self._client.get_instant_batch(phobos_ids, jwt)
                 )
-            except (WaviotApiError, TimeoutError) as err:
+            except (WaviotApiError, aiohttp.ClientError, TimeoutError) as err:
                 _LOGGER.warning("Failed to get instantaneous values: %s", err)
             else:
                 for modem_id, record in instant.items():

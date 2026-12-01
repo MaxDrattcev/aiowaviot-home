@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
+import aiohttp
 import pytest
 
 from aiowaviot_home import (
@@ -112,6 +113,7 @@ async def test_get_statuses_merges_instant_values_and_survives_their_failure() -
     assert statuses["1"]["meter"] == 5.0
     assert statuses["1"]["voltage"] == 231.5
 
-    client.get_instant_batch.side_effect = WaviotApiError(500, "boom")
-    statuses = await account.async_get_statuses([device])
-    assert statuses["1"]["meter"] == 5.0
+    for error in (WaviotApiError(500, "boom"), aiohttp.ClientConnectionError(), TimeoutError()):
+        client.get_instant_batch.side_effect = error
+        statuses = await account.async_get_statuses([device])
+        assert statuses["1"]["meter"] == 5.0

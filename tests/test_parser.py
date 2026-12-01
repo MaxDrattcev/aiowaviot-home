@@ -1,4 +1,5 @@
 """Тесты parse_device_status — без реального HA, только чистая логика."""
+
 import time
 
 from aiowaviot_home.const import (
@@ -79,8 +80,11 @@ def test_phobos_parses_tariffs_and_app_info_fields():
 
 
 def test_phobos_has_no_fields_the_mobile_app_does_not_show():
-    raw = {"common": {**_online_common(), "rssi": -90, "snr": 40}, "heartbeat": {"temp": 30},
-           "version": {"hw": "1"}}
+    raw = {
+        "common": {**_online_common(), "rssi": -90, "snr": 40},
+        "heartbeat": {"temp": 30},
+        "version": {"hw": "1"},
+    }
     status = parse_device_status(HW_TYPE_PHOBOS, raw)
     for key in ("rssi", "snr", "board_temp", "hw_version"):
         assert key not in status
@@ -92,9 +96,15 @@ def test_apply_instant_adds_phases_and_overrides_settings_values():
     apply_instant(
         status,
         {
-            "32.7.0": 230.1, "52.7.0": 231.2, "72.7.0": 229.3,
-            "31.7.0": 1.5, "21.7.0": 340.0, "1.7.0": 900.0,
-            "14.7.0": 50.0, "91.7.0": 0.2, "ts_get": 1,
+            "32.7.0": 230.1,
+            "52.7.0": 231.2,
+            "72.7.0": 229.3,
+            "31.7.0": 1.5,
+            "21.7.0": 340.0,
+            "1.7.0": 900.0,
+            "14.7.0": 50.0,
+            "91.7.0": 0.2,
+            "ts_get": 1,
         },
     )
     assert status["voltage"] == 230.1  # мгновенный профиль приоритетнее настроек
@@ -153,7 +163,11 @@ def _wallhub_raw(**extra) -> dict:
         "common": _online_common(),
         "SSERIAL_CMD_TEMPERATURE": {"temperature": 21.5, "humidity": 45.0},
         "CHARGER_DEVICE_EVSE_ESP_FIRMWARE": {
-            "hw_ver_id": 1, "hw_ver_major": 2, "hw_ver_minor": 6, "progress": 0, "state": 0,
+            "hw_ver_id": 1,
+            "hw_ver_major": 2,
+            "hw_ver_minor": 6,
+            "progress": 0,
+            "state": 0,
         },
         "SSERIAL_CMD_INDICATION_TIMEOUT": {"infinite": False, "timeout": 30},
         **extra,
@@ -174,22 +188,36 @@ def test_wallhub_parses_temperature_humidity_and_info():
 def test_wallhub_missing_values_are_none_not_zero():
     raw = {"common": _online_common()}
     status = parse_device_status(HW_TYPE_WALLHUB, raw)
-    for key in ("temperature", "humidity", "sw_version", "indication_timeout",
-                "indication_infinite"):
+    for key in (
+        "temperature",
+        "humidity",
+        "sw_version",
+        "indication_timeout",
+        "indication_infinite",
+    ):
         assert status[key] is None
 
 
 def test_firmware_version_matches_mobile_app_format():
     """Приложение: Version(hwVerId, hwVerMajor, hwVerMinor) -> «id.major.minor»."""
-    raw = {"CHARGER_DEVICE_EVSE_ESP_FIRMWARE": {"hw_ver_id": 1, "hw_ver_major": 2, "hw_ver_minor": 2},
-           "CHARGER_DEVICE_EVSE_NVT_FIRMWARE": {"hw_ver_id": 2, "hw_ver_major": 2, "hw_ver_minor": 3}}
-    raw_wbox = {"common": _online_common(), "CHARGER_DEVICE_EVSE_SHORT_NEW_CMD": _wbox_short_cmd(3), **raw}
+    raw = {
+        "CHARGER_DEVICE_EVSE_ESP_FIRMWARE": {"hw_ver_id": 1, "hw_ver_major": 2, "hw_ver_minor": 2},
+        "CHARGER_DEVICE_EVSE_NVT_FIRMWARE": {"hw_ver_id": 2, "hw_ver_major": 2, "hw_ver_minor": 3},
+    }
+    raw_wbox = {
+        "common": _online_common(),
+        "CHARGER_DEVICE_EVSE_SHORT_NEW_CMD": _wbox_short_cmd(3),
+        **raw,
+    }
     assert parse_device_status(HW_TYPE_WBOX, raw_wbox)["sw_version"] == "1.2.2, 2.2.3"
 
 
 def test_firmware_version_none_when_incomplete():
-    raw = {"common": _online_common(), "CHARGER_DEVICE_EVSE_SHORT_NEW_CMD": _wbox_short_cmd(3),
-           "CHARGER_DEVICE_EVSE_ESP_FIRMWARE": {"hw_ver_major": 2}}
+    raw = {
+        "common": _online_common(),
+        "CHARGER_DEVICE_EVSE_SHORT_NEW_CMD": _wbox_short_cmd(3),
+        "CHARGER_DEVICE_EVSE_ESP_FIRMWARE": {"hw_ver_major": 2},
+    }
     assert parse_device_status(HW_TYPE_WBOX, raw)["sw_version"] is None
 
 
@@ -242,26 +270,45 @@ def _wbox_full_raw(**short_overrides) -> dict:
     return {
         "common": {**_online_common(), "rssi": -77, "snr": 64},
         "CHARGER_DEVICE_EVSE_SHORT_NEW_CMD": _wbox_short_cmd(
-            4, duration=3570, inst_power=0, count_power=6.7, max_power=7.6, max_power_limit=3.4,
+            4,
+            duration=3570,
+            inst_power=0,
+            count_power=6.7,
+            max_power=7.6,
+            max_power_limit=3.4,
             **short_overrides,
         ),
         "CHARGER_CMD_GET_TEMPERATURE": {
-            "temperature_avg": 36, "temperature_input": 56, "temperature_output": 42,
+            "temperature_avg": 36,
+            "temperature_input": 56,
+            "temperature_output": 42,
         },
         "CHARGER_CMD_CHARGE_SETTINGS": {
-            "balance_enabled": 1, "case_temp_limit": 85, "charge_power_limit_enabled": 0,
-            "charge_time_limit_enabled": 0, "hour_start_day_tariff": 4,
-            "hour_start_night_tariff": 17, "max_balancing_power": 7680,
-            "max_charge_power": 10000, "max_charge_time": 60, "use_two_tariff_enabled": 0,
+            "balance_enabled": 1,
+            "case_temp_limit": 85,
+            "charge_power_limit_enabled": 0,
+            "charge_time_limit_enabled": 0,
+            "hour_start_day_tariff": 4,
+            "hour_start_night_tariff": 17,
+            "max_balancing_power": 7680,
+            "max_charge_power": 10000,
+            "max_charge_time": 60,
+            "use_two_tariff_enabled": 0,
         },
         "CHARGER_CMD_EVSE_SCHEDULER": {
-            "start": False, "start_time": 1080, "stop": False, "stop_time": 480,
+            "start": False,
+            "start_time": 1080,
+            "stop": False,
+            "stop_time": 480,
         },
         "CHARGER_CMD_NFC_TAG_RW": {"total": 1, "tags": ["secret"]},
         "CHARGER_CMD_CHARGE_CONFIRMATION": {"charge_started": True, "nfc_accept": True},
         "CHARGER_DEVICE_EVSE_CARD_NOTIFICATION": {"tag": "880588CB000000"},
         "CHARGER_DEVICE_EVSE_COM_CHANNEL": {
-            "link": 0, "lte_rssi": 0, "wa1470_rssi": -75, "wifi_rssi": 0,
+            "link": 0,
+            "lte_rssi": 0,
+            "wa1470_rssi": -75,
+            "wifi_rssi": 0,
         },
         "CHARGER_DEVICE_EVSE_ESP_FIRMWARE": {"hw_ver_id": 1, "hw_ver_major": 2, "hw_ver_minor": 2},
         "CHARGER_DEVICE_EVSE_NVT_FIRMWARE": {"hw_ver_id": 2, "hw_ver_major": 2, "hw_ver_minor": 3},
@@ -295,8 +342,11 @@ def test_wbox_charge_limits_and_case_temp_are_parsed():
     """Лимиты зарядки: время — минуты, мощность Вт -> кВт, предел температуры корпуса — °C."""
     raw = _wbox_full_raw()
     raw["CHARGER_CMD_CHARGE_SETTINGS"].update(
-        charge_time_limit_enabled=1, max_charge_time=60,
-        charge_power_limit_enabled=0, max_charge_power=10000, case_temp_limit=85,
+        charge_time_limit_enabled=1,
+        max_charge_time=60,
+        charge_power_limit_enabled=0,
+        max_charge_power=10000,
+        case_temp_limit=85,
     )
     status = parse_device_status(HW_TYPE_WBOX, raw)
     assert status["charge_time_limit_enabled"] is True
@@ -309,8 +359,13 @@ def test_wbox_charge_limits_and_case_temp_are_parsed():
 def test_wbox_charge_limits_unknown_without_settings_object():
     raw = {"common": _online_common(), "CHARGER_DEVICE_EVSE_SHORT_NEW_CMD": _wbox_short_cmd(4)}
     status = parse_device_status(HW_TYPE_WBOX, raw)
-    for key in ("charge_time_limit_enabled", "max_charge_time", "charge_power_limit_enabled",
-                "max_charge_power", "case_temp_limit"):
+    for key in (
+        "charge_time_limit_enabled",
+        "max_charge_time",
+        "charge_power_limit_enabled",
+        "max_charge_power",
+        "case_temp_limit",
+    ):
         assert status[key] is None, key
 
 
@@ -318,9 +373,19 @@ def test_wbox_has_no_fields_the_mobile_app_does_not_show():
     """Сигналы и версии плат отдельными ключами статуса не нужны: диагностика связи живёт
     в coordinator.link."""
     status = parse_device_status(HW_TYPE_WBOX, _wbox_full_raw())
-    for key in ("last_card", "rssi", "snr", "board_temp",
-                "wa1470_rssi", "lte_rssi", "wifi_rssi", "sw_version_1", "hw_version_1",
-                "esp_fw", "nvt_fw"):
+    for key in (
+        "last_card",
+        "rssi",
+        "snr",
+        "board_temp",
+        "wa1470_rssi",
+        "lte_rssi",
+        "wifi_rssi",
+        "sw_version_1",
+        "hw_version_1",
+        "esp_fw",
+        "nvt_fw",
+    ):
         assert key not in status, key
 
 
@@ -334,7 +399,10 @@ def test_wbox_settings_unknown_without_settings_object():
 
 def test_wbox_cable_and_problem_flags_by_state():
     def flags(state):
-        raw = {"common": _online_common(), "CHARGER_DEVICE_EVSE_SHORT_NEW_CMD": _wbox_short_cmd(state)}
+        raw = {
+            "common": _online_common(),
+            "CHARGER_DEVICE_EVSE_SHORT_NEW_CMD": _wbox_short_cmd(state),
+        }
         status = parse_device_status(HW_TYPE_WBOX, raw)
         return status["cable_connected"], status["problem"]
 
@@ -354,8 +422,14 @@ def test_wbox_missing_settings_give_none_not_zero():
 def test_parse_charge_session_from_real_record():
     record = {
         "timestamp": 1794231860,
-        "data": {"data": {"0100000809FF": 2302, "0100010801FF": 2.121, "0100010802FF": 0.5,
-                          "0100010600FF": 6.832}},
+        "data": {
+            "data": {
+                "0100000809FF": 2302,
+                "0100010801FF": 2.121,
+                "0100010802FF": 0.5,
+                "0100010600FF": 6.832,
+            }
+        },
     }
     session = parse_charge_session(record)
     assert session == {

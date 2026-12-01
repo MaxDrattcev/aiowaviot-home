@@ -1,4 +1,5 @@
 """Тесты WaviotClient — команды зарядки wbox (единицы измерения критичны)."""
+
 from __future__ import annotations
 
 import json
@@ -145,5 +146,7 @@ async def test_get_last_charge_session_requests_newest_record():
 
 
 async def test_get_last_charge_session_none_when_no_history():
-    assert await WaviotClient(_InstantSession({"777": []})).get_last_charge_session("777", "j") is None
+    assert (
+        await WaviotClient(_InstantSession({"777": []})).get_last_charge_session("777", "j") is None
+    )
     assert await WaviotClient(_InstantSession({})).get_last_charge_session("777", "j") is None
